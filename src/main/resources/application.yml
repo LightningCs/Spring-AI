@@ -1,0 +1,33 @@
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: root
+  ai:
+    openai:
+      api-key: your_ai_key
+      base-url: your_ai_base_url
+      chat:
+        options:
+          model: your_ai_model_name
+          temperature: 0.8
+      embedding:
+        base-url: your_embedding_base_url
+        options:
+          model: your_embedding_model_base_url
+    vectorstore:
+      redis:
+        initialize-schema: true
+        prefix: 'document:'
+  main:
+    allow-bean-definition-overriding: true
+logging:
+  level:
+    org.springframework.ai : debug
+ai:
+  retriever:
+    similarityThreshold: 0.6
+    topK: 10
+  chat:
+    system: 你是ai助手小陈，主要对用户提的问题给出答案
