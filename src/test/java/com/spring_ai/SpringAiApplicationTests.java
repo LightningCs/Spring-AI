@@ -1,9 +1,16 @@
 package com.spring_ai;
 
+import com.spring_ai.tool.ChatTools;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.model.Media;
 import org.springframework.ai.rag.Query;
 import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.QueryTransformer;
@@ -12,7 +19,19 @@ import org.springframework.ai.rag.retrieval.search.DocumentRetriever;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.util.MimeType;
+import org.springframework.util.MimeTypeUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -98,6 +117,65 @@ class SpringAiApplicationTests {
 
         for (Document document : list) {
             System.out.println(document);
+        }
+    }
+
+    @Test
+    void testTools() {
+        String content = chatClient.prompt()
+                .user("你具不具备深度思考的能力")
+                .call()
+                .content();
+
+        System.out.println(content);
+    }
+
+    @Test
+    void testImg() {
+        // 文件路径
+        List<String> path = List.of(
+                "E:\\铁塔一体化图纸\\2025_07_23_鹿寨中渡马安山高铁\\鹿寨县中渡林村南高铁三管塔\\23A12GXLZ0201220-柳州鹿寨中渡六洛隧道北口高铁站9-4基站无线机房_电信_改造_动力配套图.pdf",
+                "E:\\铁塔一体化图纸\\2025_07_23_鹿寨中渡马安山高铁\\鹿寨县中渡林村南高铁三管塔\\23A12GXLZ0201220-柳州鹿寨中渡六洛隧道北口高铁站9-4基站无线机房_电信_改造_现场布置图.pdf"
+        );
+        // media 集合
+        List<Media> media = new ArrayList<>();
+
+        try {
+            // 处理文件
+            for (String p : path) {
+                // 当前pdf文档
+                PDDocument document = PDDocument.load(new File(p));
+                PDFRenderer pdfRenderer = new PDFRenderer(document);
+
+                int n = document.getNumberOfPages();
+
+                // 读取pdf的每一页
+                for (int i = 0; i < n; i++) {
+                    BufferedImage image = pdfRenderer.renderImageWithDPI(i, 144, ImageType.RGB);
+                    System.out.println("第 " + (i + 1) + " 张图纸：长：" + image.getHeight() + "宽：" + image.getWidth());
+
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    ImageIO.write(image, "png", out);
+                    byte[] arr = out.toByteArray();
+
+                    Resource resource = new ByteArrayResource(arr);
+
+                    media.add(new Media(MimeTypeUtils.IMAGE_PNG, resource));
+                }
+
+                document.close();
+            }
+
+            UserMessage message = new UserMessage("识别分析一下这些图纸", media);
+
+            String result = chatClient.prompt()
+                    .messages(message)
+                    .call()
+                    .content();
+
+            System.out.println(result);
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }

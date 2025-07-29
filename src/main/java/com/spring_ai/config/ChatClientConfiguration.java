@@ -1,5 +1,6 @@
 package com.spring_ai.config;
 
+import com.spring_ai.tool.ChatTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -24,6 +25,7 @@ public class ChatClientConfiguration {
                         new SimpleLoggerAdvisor() // 会话日志
                 )
                 .defaultSystem(system)
+//                .defaultTools(new ChatTools())
                 .build();
     }
 }
