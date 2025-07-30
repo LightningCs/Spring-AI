@@ -1,0 +1,8 @@
+ai:
+  datasource:
+    address: 127.0.0.1
+    port: 13306
+    database: test
+    username: root
+    password: 151486
+    driver: com.mysql.cj.jdbc.Driver

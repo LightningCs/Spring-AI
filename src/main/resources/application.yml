@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: dev
   data:
     redis:
       host: localhost
@@ -26,6 +28,11 @@ spring:
     multipart:
       max-file-size: 100MB
       max-request-size: 100MB
+  datasource:
+    url: jdbc:mysql://${ai.datasource.address}:${ai.datasource.port}/${ai.datasource.database}?serverTimezone=Asia/Shanghai&useSSL=false&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&tinyInt1isBit=false&allowPublicKeyRetrieval=true&allowMultiQueries=true&useServerPrepStmts=false
+    username: ${ai.datasource.username}
+    password: ${ai.datasource.password}
+    driver-class-name: ${ai.datasource.driver}
 logging:
   level:
     org.springframework.ai : debug

@@ -15,14 +15,12 @@ import org.springframework.ai.rag.retrieval.search.DocumentRetriever;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,25 +38,25 @@ public class ChatServiceImpl implements IChatService {
     @Override
     public String chatQuestion(String question, Long userId) {
         // 根据问题检索资料
-//        List<Document> list = retriever.retrieve(Query.builder()
-//                        .text(question)
-//                        .build());
-//
-//        StringBuilder sb = new StringBuilder();
-//
-//        if (list.size() > 0) {
-//            sb.append("根据资料:" + "\n");
-//
-//            for (Document cur : list) {
-//                sb.append(cur.getText() + ";");
-//            }
-//        }
-//
-//        sb.append("\n回答问题:\n" + question);
+        List<Document> list = retriever.retrieve(Query.builder()
+                        .text(question)
+                        .build());
+
+        StringBuilder sb = new StringBuilder();
+
+        if (list.size() > 0) {
+            sb.append("根据资料:" + "\n");
+
+            for (Document cur : list) {
+                sb.append(cur.getText() + ";");
+            }
+        }
+
+        sb.append("\n回答问题:\n" + question);
 
         String result = chatClient.prompt()
-//                .user(sb.toString())
-                .user(question)
+                .user(sb.toString())
+//                .user(question)
                 .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, userId)
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .call()
@@ -72,7 +70,10 @@ public class ChatServiceImpl implements IChatService {
         List<Media> media = new ArrayList<>();
 
         try {
-            PDDocument document = PDDocument.load(file.getResource().getFile());
+            byte[] arr = file.getBytes();
+
+            PDDocument document = PDDocument.load(arr);;
+
             PDFRenderer pdfRenderer = new PDFRenderer(document);
 
             for (int i = 0; i < document.getNumberOfPages(); i++) {
@@ -81,7 +82,7 @@ public class ChatServiceImpl implements IChatService {
                 ByteArrayOutputStream b = new ByteArrayOutputStream();
                 ImageIO.write(image, "png", b);
 
-                byte[] arr = b.toByteArray();
+                arr = b.toByteArray();
 
                 Resource resource = new ByteArrayResource(arr);
                 media.add(new Media(MimeTypeUtils.IMAGE_PNG, resource));
@@ -95,8 +96,7 @@ public class ChatServiceImpl implements IChatService {
 
         return chatClient.prompt()
                 .messages(new UserMessage(question, media))
-                .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, userId)
-                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
+                .advisors(p -> p.param(CHAT_MEMORY_CONVERSATION_ID_KEY, userId))
                 .call()
                 .content();
     }

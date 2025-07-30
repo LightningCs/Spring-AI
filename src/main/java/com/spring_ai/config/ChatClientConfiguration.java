@@ -1,10 +1,9 @@
 package com.spring_ai.config;
 
-import com.spring_ai.tool.ChatTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
-import org.springframework.ai.chat.memory.InMemoryChatMemory;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -17,11 +16,14 @@ public class ChatClientConfiguration {
 
     @Bean
     public ChatClient chatClient(
-            OpenAiChatModel model
+            OpenAiChatModel model,
+            ChatMemory chatMemory
     ) {
+
         return ChatClient.builder(model)
                 .defaultAdvisors(
-                        new MessageChatMemoryAdvisor(new InMemoryChatMemory()), // 会话记忆
+//                        new MessageChatMemoryAdvisor(new InMemoryChatMemory()), // 内存会话记忆
+                        MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         new SimpleLoggerAdvisor() // 会话日志
                 )
                 .defaultSystem(system)
