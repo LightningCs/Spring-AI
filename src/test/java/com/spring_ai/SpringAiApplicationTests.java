@@ -1,5 +1,7 @@
 package com.spring_ai;
 
+import com.spring_ai.domain.Scene;
+import com.spring_ai.mapper.SceneMapper;
 import com.spring_ai.tool.ChatTools;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
@@ -20,15 +22,11 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
-import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.ArrayList;
@@ -45,6 +43,8 @@ class SpringAiApplicationTests {
     private DocumentRetriever documentRetriever;
     @Autowired
     private EmbeddingModel embeddingModel;
+    @Autowired
+    private SceneMapper sceneMapper;
 
     @Test
     void testVectorStore() {
@@ -123,7 +123,7 @@ class SpringAiApplicationTests {
     @Test
     void testTools() {
         String content = chatClient.prompt()
-                .user("你具不具备深度思考的能力")
+                .user("我上传图片给你你能不能处理")
                 .call()
                 .content();
 
@@ -176,6 +176,28 @@ class SpringAiApplicationTests {
             System.out.println(result);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    @Test
+    public void testMybatisSave() {
+        Scene s = new Scene();
+
+        s.setConversationId(1L);
+        s.setScene(List.of("跨河作业", "涉电作业"));
+        s.setCategory(List.of("管线类", "设备类"));
+        s.setIsPunishment(1);
+        s.setIsElectric(1);
+
+        sceneMapper.insert(s);
+    }
+
+    @Test
+    void testMybatisQuery() {
+        List<Scene> scenes = sceneMapper.selectList(null);
+
+        for (Scene scene : scenes) {
+            System.out.println(scene);
         }
     }
 }

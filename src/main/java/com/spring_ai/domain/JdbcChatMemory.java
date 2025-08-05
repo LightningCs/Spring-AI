@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.spring_ai.mapper.ChatMemoryMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -17,6 +18,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JdbcChatMemory implements ChatMemory {
     private final ChatMemoryMapper mapper;
 
@@ -44,7 +46,7 @@ public class JdbcChatMemory implements ChatMemory {
         // 分页查询
         page = mapper.selectPage(page, new LambdaQueryWrapper<Memory>()
                 .eq(Memory::getConversationId, conversationId)
-                .orderByAsc(Memory::getCreateTime)
+                .orderByDesc(Memory::getCreateTime)
         );
 
         // 查询结果
