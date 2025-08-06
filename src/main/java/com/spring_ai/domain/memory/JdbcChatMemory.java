@@ -1,7 +1,8 @@
-package com.spring_ai.domain;
+package com.spring_ai.domain.memory;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.spring_ai.domain.Memory;
 import com.spring_ai.mapper.ChatMemoryMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
