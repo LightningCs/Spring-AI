@@ -43,10 +43,10 @@ public class ChatServiceImpl implements IChatService {
     /**
      * 聊天
      *
-     * @param question
-     * @param file
-     * @param conversationId
-     * @return
+     * @param question 问题
+     * @param file pdf文件
+     * @param conversationId 会话id
+     * @return 结果
      */
     @Override
     public Object chatPDF(String question, MultipartFile[] file, Long conversationId) {
@@ -62,7 +62,7 @@ public class ChatServiceImpl implements IChatService {
                 // 线程处理结果集合
                 List<Scene> results = new ArrayList<>();
 
-                int size = (media.size() / 5) + 1;
+                int size = (media.size() / 5) + (media.size() % 5 == 0 ? 0 : 1);
                 CountDownLatch latch = new CountDownLatch(size);
 
                 // 2.1.1 以五张图片为一组创建线程进行处理
@@ -74,9 +74,9 @@ public class ChatServiceImpl implements IChatService {
                         // 分割集合
                         List<Media> sub = media.subList(finalI, Math.min(finalI + 5, media.size()));
 
-                        Scene cur = ai(new UserMessage(question, sub), conversationId, Scene.class);
+                        results.add(ai(new UserMessage(question, sub), conversationId, Scene.class));
 
-                        results.add(cur);
+                        // 数量减 1
                         latch.countDown();
                     }).start();
                 }
@@ -86,28 +86,36 @@ public class ChatServiceImpl implements IChatService {
                         log.warn("等待处理完成...");
                         latch.await();
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        throw new RuntimeException(e);
                     }
                 }
 
                 // 2.1.3 处理结果
-                result = results.get(0);
+                result = results.getFirst();
                 for (int i = 1; i < results.size(); i++) {
+                    Scene cur = results.get(i);
                     // 合并识别场景
-                    for (String s : results.get(i).getScene()) {
+                    for (String s : cur.getScene()) {
                         if (!result.getScene().contains(s))
                             result.getScene().add(s);
                     }
 
                     // 合并大类
-                    for (String s : results.get(i).getCategory()) {
+                    for (String s : cur.getCategory()) {
                         if (!result.getCategory().contains(s))
                             result.getCategory().add(s);
                     }
 
                     // 是否涉及行政处罚和外市电高压
-                    result.setIsPunishment(Math.max(result.getIsPunishment(), results.get(i).getIsPunishment()));
-                    result.setIsElectric(Math.max(result.getIsElectric(), results.get(i).getIsElectric()));
+                    result.setIsPunishment(Math.max(result.getIsPunishment(), cur.getIsPunishment()));
+                    result.setIsElectric(Math.max(result.getIsElectric(), cur.getIsElectric()));
+
+                    // 合并经纬度
+                    if (result.getLatitude() == null && cur.getLatitude() != null)
+                        result.setLatitude(cur.getLatitude());
+
+                    if (result.getLongitude() == null && cur.getLongitude() != null)
+                        result.setLatitude(cur.getLongitude());
                 }
             } else {// 2.2 数量不超过 5 直接调用 ai 处理
                 log.info("图片数量不超过 5");
@@ -135,8 +143,8 @@ public class ChatServiceImpl implements IChatService {
     /**
      * 将PDF文件转换为图片
      *
-     * @param file
-     * @return
+     * @param file 文件
+     * @return 媒体资源集合
      */
     public List<Media> convertPDFToMedia(MultipartFile[] file) {
         List<Media> media = new ArrayList<>();
@@ -145,13 +153,13 @@ public class ChatServiceImpl implements IChatService {
                 byte[] arr = cur.getBytes();
 
                 // 如果是pdf文档，则进行分页
-                if (cur.getContentType().startsWith("application")) {
+                if (cur.getContentType().startsWith("application/pdf")) {
                     PDDocument document = PDDocument.load(arr);
 
                     PDFRenderer pdfRenderer = new PDFRenderer(document);
 
                     for (int i = 0; i < document.getNumberOfPages(); i++) {
-                        BufferedImage image = pdfRenderer.renderImageWithDPI(i, 144, ImageType.RGB);
+                        BufferedImage image = pdfRenderer.renderImageWithDPI(i, 360, ImageType.RGB);
 
                         ByteArrayOutputStream b = new ByteArrayOutputStream();
                         ImageIO.write(image, "png", b);
@@ -172,7 +180,7 @@ public class ChatServiceImpl implements IChatService {
                     throw new RuntimeException("不支持的文件类型");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new RuntimeException(e);
         }
 
         return media;
@@ -181,11 +189,11 @@ public class ChatServiceImpl implements IChatService {
     /**
      * 与大模型对话，同时让其放回 clazz 类型数据
      *
-     * @param message
-     * @param conversationId
-     * @param clazz
-     * @param <T>
-     * @return
+     * @param message 消息
+     * @param conversationId 会话id
+     * @param clazz 返回的数据类型
+     * @param <T> 返回的数据类型
+     * @return 结果
      */
     public <T> T ai(Message message, Long conversationId, Class<T> clazz) {
         return chatClient.prompt()
@@ -198,9 +206,9 @@ public class ChatServiceImpl implements IChatService {
     /**
      * 保存知识库
      *
-     * @param text
-     * @param regex
-     * @return
+     * @param text 文本
+     * @param regex 分隔符
+     * @return 结果
      */
     public String saveVectorStore(String text, String regex) {
         try {
@@ -216,7 +224,7 @@ public class ChatServiceImpl implements IChatService {
 
             return "Success...";
         } catch (Exception e) {
-            throw e;
+            throw new RuntimeException(e);
         }
     }
 }

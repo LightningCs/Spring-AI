@@ -33,6 +33,6 @@ public class Scene {
     @TableField(value = "longitude")
     private Double longitude = null;
     // 纬度
-    @TableField(value = "dimension")
-    private Double dimension = null;
+    @TableField(value = "latitude")
+    private Double latitude = null;
 }
